@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>multi_asset_bot - Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f6f8;
+    --surface:#ffffff;
+    --border:#e6e6ea;
+    --text:#15161a;
+    --text-dim:#6c6f7a;
+    --text-faint:#9a9ca6;
+    --indigo:#5b5bd6;
+    --indigo-bg:#eeeeff;
+    --green:#16834f;
+    --green-bg:#e7f7ee;
+    --amber:#a3650a;
+    --amber-bg:#fdf3e2;
+    --red:#c4332b;
+    --red-bg:#fdecea;
+    --blue:#2557c7;
+    --blue-bg:#eaf0fd;
+    --radius:12px;
+    --shadow:0 1px 2px rgba(20,20,30,.04), 0 8px 24px -16px rgba(20,20,30,.12);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;}
+  .wrap{max-width:980px;margin:0 auto;padding:18px 16px 64px;}
+
+  /* ---- header ---- */
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+  .brand{display:flex;flex-direction:column;gap:2px;}
+  .brand .name{font-weight:700;font-size:17px;letter-spacing:-.01em;}
+  .brand .sub{font-size:12.5px;color:var(--text-dim);}
+  .status-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid var(--border);background:var(--surface);}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none;}
+  .dot.live{animation:pulse 1.8s infinite;}
+  .dot.offline{background:var(--text-faint);}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(22,131,79,.35);}50%{opacity:.85;box-shadow:0 0 0 5px rgba(22,131,79,0);}}
+  .metric{font-size:12.5px;color:var(--text-dim);}
+  .metric b{color:var(--text);font-family:'JetBrains Mono',monospace;font-weight:600;}
+
+  .banner{display:none;background:var(--amber-bg);color:var(--amber);border:1px solid #f0d9ad;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:14px;}
+  .banner.show{display:block;}
+
+  /* ---- tabs ---- */
+  nav.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:4px;margin-bottom:18px;overflow-x:auto;}
+  nav.tabs button{appearance:none;border:none;background:transparent;padding:8px 14px;border-radius:8px;font:inherit;font-size:13px;font-weight:600;color:var(--text-dim);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s;}
+  nav.tabs button:hover{color:var(--text);}
+  nav.tabs button.active{background:var(--text);color:#fff;}
+
+  .panel{display:none;animation:fade .25s ease;}
+  .panel.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+
+  /* ---- generic cards ---- */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .section-title{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint);margin:22px 0 10px;}
+  .section-title:first-child{margin-top:0;}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;}
+  .stat{padding:14px 14px;}
+  .stat .label{font-size:11.5px;color:var(--text-dim);margin-bottom:6px;}
+  .stat .value{font-size:21px;font-weight:600;font-family:'JetBrains Mono',monospace;}
+  .stat .value.pos{color:var(--green);}
+  .stat .value.neg{color:var(--red);}
+
+  /* ---- signal cards ---- */
+  .signal{display:flex;gap:0;border-radius:var(--radius);overflow:hidden;margin-bottom:10px;}
+  .signal .bar{width:4px;flex:none;}
+  .signal .body{flex:1;padding:13px 15px;}
+  .signal .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;}
+  .signal .title{font-weight:700;font-size:14.5px;}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+  .signal .desc{font-size:12.5px;color:var(--text-dim);margin-bottom:8px;line-height:1.4;}
+  .kv-row{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;}
+  .kv-row .k{color:var(--text-faint);margin-right:4px;}
+  .kv-row .v{font-family:'JetBrains Mono',monospace;font-weight:600;}
+
+  .badge.indigo{background:var(--indigo-bg);color:var(--indigo);}
+  .badge.green{background:var(--green-bg);color:var(--green);}
+  .badge.amber{background:var(--amber-bg);color:var(--amber);}
+  .badge.red{background:var(--red-bg);color:var(--red);}
+  .badge.blue{background:var(--blue-bg);color:var(--blue);}
+
+  .empty{padding:22px;text-align:center;color:var(--text-faint);font-size:13px;}
+
+  /* ---- log lists ---- */
+  .log-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px;}
+  .log-row:last-child{border-bottom:none;}
+  .log-time{font-family:'JetBrains Mono',monospace;color:var(--text-faint);width:46px;flex:none;font-size:12px;}
+  .log-msg{flex:1;color:var(--text);}
+  .log-pnl{font-family:'JetBrains Mono',monospace;font-weight:700;width:74px;text-align:right;flex:none;}
+  .log-dot{width:7px;height:7px;border-radius:50%;flex:none;}
+
+  /* ---- table ---- */
+  table{width:100%;border-collapse:collapse;font-size:12.8px;}
+  th{text-align:left;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-faint);font-weight:700;padding:10px 14px;border-bottom:1px solid var(--border);}
+  td{padding:11px 14px;border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;}
+  tr:last-child td{border-bottom:none;}
+  .table-wrap{overflow-x:auto;}
+
+  /* ---- sizing bars ---- */
+  .vol-row{padding:13px 15px;border-bottom:1px solid var(--border);}
+  .vol-row:last-child{border-bottom:none;}
+  .vol-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px;}
+  .vol-top .sym{font-weight:700;}
+  .vol-top .tf{color:var(--text-faint);font-weight:500;font-size:11.5px;margin-left:4px;}
+  .vol-top .val{font-family:'JetBrains Mono',monospace;color:var(--text-dim);}
+  .bar-track{height:6px;border-radius:99px;background:#eef0f3;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:99px;}
+
+  .exposure-row{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:12.8px;}
+  .exposure-row .name{width:110px;flex:none;color:var(--text-dim);}
+  .exposure-row .pct{width:42px;flex:none;text-align:right;font-family:'JetBrains Mono',monospace;font-weight:600;}
+
+  .corr-explain{padding:14px 15px;font-size:12.8px;color:var(--text-dim);line-height:1.5;border-bottom:1px solid var(--border);}
+  .corr-row{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--border);gap:10px;}
+  .corr-row:last-child{border-bottom:none;}
+  .corr-pair{font-weight:700;font-size:13.5px;}
+  .corr-meta{font-size:12px;color:var(--text-dim);margin-top:2px;}
+
+  .digest-card{padding:18px 18px 16px;}
+  .digest-greeting{font-style:italic;font-size:18px;margin:0 0 4px;font-weight:600;}
+  .digest-sub{font-size:12.5px;color:var(--text-dim);margin-bottom:14px;}
+  .digest-line{font-size:13px;color:var(--text);line-height:1.6;margin-bottom:14px;}
+  .digest-list .row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .digest-list .row:last-child{border-bottom:none;}
+  .digest-list .sym{font-weight:600;}
+  .digest-list .pnl{font-family:'JetBrains Mono',monospace;font-weight:700;}
+
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 56px;}
+    .kv-row{gap:10px;}
+    .stat .value{font-size:18px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="name">multi_asset_bot</div>
+      <div class="sub">Live signals &amp; risk engine</div>
+    </div>
+    <div class="status-row">
+      <span class="pill"><span id="liveDot" class="dot offline"></span><span id="liveLabel">connecting...</span></span>
+      <span class="metric">Equity <b id="mEquity">-</b></span>
+      <span class="metric">Risk usage <b id="mRisk">-</b></span>
+    </div>
+  </header>
+
+  <div id="banner" class="banner">Keine Verbindung zu localhost:8765 - zeige Beispieldaten. Starte main.py, um Live-Daten zu sehen.</div>
+
+  <nav class="tabs">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="positions">Positions &amp; Risk</button>
+    <button data-tab="correlation">Correlation</button>
+    <button data-tab="audit">Audit Log</button>
+    <button data-tab="digest">Digest</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section id="panel-overview" class="panel active">
+    <div class="stat-grid">
+      <div class="card stat"><div class="label">Active positions</div><div class="value" id="sPositions">0</div></div>
+      <div class="card stat"><div class="label">Stops triggered today</div><div class="value" id="sStops">0</div></div>
+      <div class="card stat"><div class="label">Open P&amp;L</div><div class="value" id="sPnl">$0</div></div>
+      <div class="card stat"><div class="label">Risk usage / daily limit</div><div class="value" id="sRiskUse">0%</div></div>
+    </div>
+
+    <div class="section-title">Active signals</div>
+    <div id="signalsList"></div>
+
+    <div class="section-title">Today's opportunities</div>
+    <div class="card" id="opportunityLog"></div>
+  </section>
+
+  <!-- POSITIONS & RISK -->
+  <section id="panel-positions" class="panel">
+    <div class="section-title">1% hard stop - all open trades</div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Symbol</th><th>Dir</th><th>Entry</th><th>Stop (1%)</th><th>Current</th><th>Distance</th><th>Status</th></tr></thead>
+        <tbody id="riskTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title">Volatility-adjusted position sizing</div>
+    <div class="card" id="volList"></div>
+
+    <div class="section-title">Portfolio exposure breakdown</div>
+    <div class="card" style="padding:14px 16px;" id="exposureList"></div>
+  </section>
+
+  <!-- CORRELATION -->
+  <section id="panel-correlation" class="panel">
+    <div class="section-title">Correlation filter</div>
+    <div class="card">
+      <div class="corr-explain">Wenn zwei Symbole aus der Risk-On-Gruppe (SPX, NDX, BTC) bereits gleichgerichtet offen sind und ihre Korrelation &ge; 0.70 liegt, wird kein neuer gleichgerichteter Trade in einem dieser Symbole eroeffnet - verhindert doppelte Risiko-Exposure auf demselben Marktfaktor.</div>
+      <div id="corrList"></div>
+    </div>
+
+    <div class="section-title">Recently blocked</div>
+    <div class="card" id="blockedLog"></div>
+  </section>
+
+  <!-- AUDIT LOG -->
+  <section id="panel-audit" class="panel">
+    <div class="section-title">Risk event log</div>
+    <div class="card" id="auditLog"></div>
+  </section>
+
+  <!-- DIGEST -->
+  <section id="panel-digest" class="panel">
+    <div class="section-title" id="digestTitle">Digest</div>
+    <div class="card digest-card">
+      <p class="digest-greeting" id="digestGreeting">Good morning.</p>
+      <p class="digest-sub" id="digestSub">-</p>
+      <p class="digest-line" id="digestLine"></p>
+      <div class="digest-list" id="digestList"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const API_URL = "http://localhost:8765/api/state";
+const POLL_MS = 4000;
+
+const STRATEGY_LABEL = {mean_reversion:"Mean Reversion", momentum_breakout:"Momentum Breakout", trend_following:"Trend Following"};
+const STRATEGY_BADGE = {mean_reversion:{text:"Snap-back", cls:"indigo"}, momentum_breakout:{text:"Breakout", cls:"blue"}, trend_following:{text:"Trend", cls:"green"}};
+const ASSET_CLASS = {SPX:"Equities", NDX:"Equities", XAU:"Commodities", WTI:"Commodities", BTC:"Crypto"};
+
+// Sample data so the page is never empty - shown with a banner whenever the
+// local API (started by main.py) isn't reachable.
+const SAMPLE_DATA = {
+  equity_start_of_day: 10000, equity_current: 10128.91, risk_usage_pct: 1.3,
+  daily_loss_limit_pct: 0.05, stops_triggered_today: 1,
+  positions: {
+    SPX: {side:"long", entry:5474.0, stop:5419.3, current:5491.92, pnl:120.4, strategy:"mean_reversion"},
+    NDX: {side:"long", entry:19041.0, stop:18850.6, current:19112.0, pnl:740.0, strategy:"mean_reversion"},
+    XAU: {side:"long", entry:2314.0, stop:2290.9, current:2336.15, pnl:48.2, strategy:"trend_following"},
+  },
+  watch_signals: { SPX: {note:"z=-1.21 - 67% to threshold"} },
+  symbol_metrics: {
+    SPX:{price:5491.92, atr:28.4, atr_pct_of_price:0.52, timeframe:"TIMEFRAME_M15"},
+    NDX:{price:19112.0, atr:210, atr_pct_of_price:1.10, timeframe:"TIMEFRAME_M15"},
+    XAU:{price:2336.15, atr:9.2, atr_pct_of_price:0.39, timeframe:"TIMEFRAME_H4"},
+    WTI:{price:81.33, atr:1.08, atr_pct_of_price:1.31, timeframe:"TIMEFRAME_H4"},
+    BTC:{price:65110, atr:980, atr_pct_of_price:1.51, timeframe:"TIMEFRAME_H1"},
+  },
+  opportunity_log: [
+    {time:"11:45", symbol:"NDX", desc:"closed (stop)", pnl:-90},
+    {time:"11:00", symbol:"SPX", desc:"closed (target)", pnl:210},
+    {time:"10:15", symbol:"NDX", desc:"closed (target)", pnl:480},
+    {time:"09:30", symbol:"SPX", desc:"closed (target)", pnl:310},
+  ],
+  audit_log: [
+    {time:"11:22", message:"WTI long entered - EMA20 crossed above EMA50", kind:"entry"},
+    {time:"11:04", message:"Risk usage at 3.1% of 5% daily limit", kind:"info"},
+    {time:"10:31", message:"XAU long entered - ATR-adjusted size 0.41 lots", kind:"entry"},
+    {time:"10:12", message:"BTC long blocked - corr 0.91 with NDX (NDX already long)", kind:"blocked"},
+    {time:"09:47", message:"NDX short stop hit, P&L -90.00", kind:"stop_hit"},
+  ],
+  correlation_status: [
+    {pair:"SPX+NDX", correlation:0.94, blocking:true, direction:"long"},
+    {pair:"SPX+BTC", correlation:0.41, blocking:false, direction:null},
+    {pair:"NDX+BTC", correlation:0.91, blocking:false, direction:null},
+  ],
+  exposure_breakdown: {Equities:66.7, Commodities:33.3, Crypto:0},
+};
+
+let lastSnapshot = SAMPLE_DATA;
+
+function fmtMoney(v){
+  const sign = v > 0 ? "+" : v < 0 ? "-" : "";
+  return sign + "$" + Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function fmtPrice(v){
+  if (v == null) return "-";
+  return v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits: v >= 1000 ? 2 : 4});
+}
+function fmtPct(v, digits=1){ return (v ?? 0).toFixed(digits) + "%"; }
+function tf(name){ return (name||"").replace("TIMEFRAME_","").replace("M15","15m").replace("H1","1H").replace("H4","4H"); }
+function el(html){ const t=document.createElement("template"); t.innerHTML=html.trim(); return t.content.firstElementChild; }
+
+async function fetchState(){
+  try{
+    const res = await fetch(API_URL, {cache:"no-store"});
+    if(!res.ok) throw new Error("bad status");
+    const data = await res.json();
+    setLive(true);
+    return data;
+  }catch(e){
+    setLive(false);
+    return SAMPLE_DATA;
+  }
+}
+
+function setLive(isLive){
+  document.getElementById("liveDot").className = "dot " + (isLive ? "live" : "offline");
+  document.getElementById("liveLabel").textContent = isLive ? "All systems active" : "Sample data";
+  document.getElementById("banner").className = "banner" + (isLive ? "" : " show");
+}
+
+function render(s){
+  lastSnapshot = s;
+  const positions = s.positions || {};
+  const watch = s.watch_signals || {};
+  const metrics = s.symbol_metrics || {};
+
+  // header metrics
+  document.getElementById("mEquity").textContent = "$" + (s.equity_current ?? 0).toLocaleString(undefined,{maximumFractionDigits:0});
+  document.getElementById("mRisk").textContent = fmtPct(s.risk_usage_pct);
+
+  // overview stats
+  const posKeys = Object.keys(positions);
+  const totalPnl = posKeys.reduce((sum,k)=>sum + (positions[k].pnl||0), 0);
+  document.getElementById("sPositions").textContent = posKeys.length;
+  document.getElementById("sStops").textContent = s.stops_triggered_today ?? 0;
+  const pnlEl = document.getElementById("sPnl");
+  pnlEl.textContent = fmtMoney(totalPnl);
+  pnlEl.className = "value " + (totalPnl > 0 ? "pos" : totalPnl < 0 ? "neg" : "");
+  const limitPct = (s.daily_loss_limit_pct ?? 0.05) * 100;
+  document.getElementById("sRiskUse").textContent = fmtPct(s.risk_usage_pct) + " / " + fmtPct(limitPct,0);
+
+  // active signals
+  const sigWrap = document.getElementById("signalsList");
+  sigWrap.innerHTML = "";
+  if(posKeys.length === 0 && Object.keys(watch).length === 0){
+    sigWrap.appendChild(el(`<div class="card empty">Keine aktiven Signale.</div>`));
+  }
+  posKeys.forEach(k=>{
+    const p = positions[k];
+    const badge = STRATEGY_BADGE[p.strategy] || {text:"In trade", cls:"green"};
+    const color = badge.cls === "indigo" ? "var(--indigo)" : badge.cls === "blue" ? "var(--blue)" : "var(--green)";
+    const pnlCls = p.pnl > 0 ? "pos" : p.pnl < 0 ? "neg" : "";
+    sigWrap.appendChild(el(`
+      <div class="signal card">
+        <div class="bar" style="background:${color}"></div>
+        <div class="body">
+          <div class="top">
+            <span class="title">${k} - ${p.side === "long" ? "Long" : "Short"}</span>
+            <span class="badge ${badge.cls}">In trade</span>
+          </div>
+          <div class="desc">${STRATEGY_LABEL[p.strategy]||""} - entered ${fmtPrice(p.entry)}</div>
+          <div class="kv-row">
+            <span><span class="k">Entry</span><span class="v">${fmtPrice(p.entry)}</span></span>
+            <span><span class="k">Stop</span><span class="v">${fmtPrice(p.stop)}</span></span>
+            <span><span class="k">P&amp;L</span><span class="v ${pnlCls}">${fmtMoney(p.pnl)}</span></span>
+          </div>
+        </div>
+      </div>`));
+  });
+  Object.keys(watch).forEach(k=>{
+    const w = watch[k];
+    sigWrap.appendChild(el(`
+      <div class="signal card">
+        <div class="bar" style="background:var(--amber)"></div>
+        <div class="body">
+          <div class="top">
+            <span class="title">${k} - Watch</span>
+            <span class="badge amber">Scanning</span>
+          </div>
+          <div class="desc">${w.note || ""}</div>
+        </div>
+      </div>`));
+  });
+
+  // opportunity log
+  const oppWrap = document.getElementById("opportunityLog");
+  const opp = s.opportunity_log || [];
+  oppWrap.innerHTML = opp.length ? "" : `<div class="empty">Noch keine abgeschlossenen Trades heute.</div>`;
+  opp.forEach(o=>{
+    const cls = o.pnl > 0 ? "pos" : o.pnl < 0 ? "neg" : "";
+    oppWrap.appendChild(el(`
+      <div class="log-row">
+        <span class="log-time">${o.time}</span>
+        <span class="log-msg">${o.symbol} - ${o.desc}</span>
+        <span class="log-pnl ${cls}">${fmtMoney(o.pnl)}</span>
+      </div>`));
+  });
+
+  // positions & risk table
+  const tbody = document.getElementById("riskTableBody");
+  tbody.innerHTML = "";
+  if(posKeys.length === 0){
+    tbody.appendChild(el(`<tr><td colspan="7" style="font-family:Inter;color:var(--text-faint);">Keine offenen Positionen.</td></tr>`));
+  }
+  posKeys.forEach(k=>{
+    const p = positions[k];
+    const distPct = Math.abs(p.current - p.stop) / p.current * 100;
+    const safe = distPct > 0.2;
+    tbody.appendChild(el(`
+      <tr>
+        <td style="font-family:Inter;font-weight:600;">${k}</td>
+        <td style="text-transform:capitalize;">${p.side}</td>
+        <td>${fmtPrice(p.entry)}</td>
+        <td style="color:var(--red);">${fmtPrice(p.stop)}</td>
+        <td>${fmtPrice(p.current)}</td>
+        <td>${distPct.toFixed(2)}%</td>
+        <td><span class="badge ${safe?'green':'amber'}">${safe?'Safe':'Near stop'}</span></td>
+      </tr>`));
+  });
+
+  // volatility sizing
+  const volWrap = document.getElementById("volList");
+  volWrap.innerHTML = "";
+  const symKeys = Object.keys(metrics);
+  if(symKeys.length === 0){
+    volWrap.appendChild(el(`<div class="empty">Noch keine Metriken.</div>`));
+  }
+  symKeys.forEach(k=>{
+    const m = metrics[k];
+    const pct = m.atr_pct_of_price || 0;
+    const high = pct >= 1.0;
+    volWrap.appendChild(el(`
+      <div class="vol-row">
+        <div class="vol-top">
+          <span class="sym">${k}<span class="tf">${tf(m.timeframe)}</span></span>
+          <span class="val">ATR ${fmtPrice(m.atr)} - ${pct.toFixed(2)}% of price</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(pct*40,100)}%;background:${high?'var(--amber)':'var(--green)'}"></div></div>
+      </div>`));
+  });
+
+  // exposure breakdown
+  const expWrap = document.getElementById("exposureList");
+  expWrap.innerHTML = "";
+  const exp = s.exposure_breakdown || {};
+  const expColors = {Equities:"var(--indigo)", Commodities:"var(--amber)", Crypto:"var(--blue)"};
+  Object.keys(exp).forEach(name=>{
+    expWrap.appendChild(el(`
+      <div class="exposure-row">
+        <span class="name">${name}</span>
+        <div class="bar-track" style="flex:1;"><div class="bar-fill" style="width:${exp[name]}%;background:${expColors[name]||'var(--text-dim)'}"></div></div>
+        <span class="pct">${fmtPct(exp[name],0)}</span>
+      </div>`));
+  });
+
+  // correlation tab
+  const corrWrap = document.getElementById("corrList");
+  corrWrap.innerHTML = "";
+  (s.correlation_status||[]).forEach(row=>{
+    corrWrap.appendChild(el(`
+      <div class="corr-row">
+        <div>
+          <div class="corr-pair">${row.pair}</div>
+          <div class="corr-meta">Correlation ${row.correlation.toFixed(2)}${row.direction ? " - both " + row.direction : ""}</div>
+        </div>
+        <span class="badge ${row.blocking?'red':'green'}">${row.blocking?'Blocking':'Allowed'}</span>
+      </div>`));
+  });
+  if((s.correlation_status||[]).length === 0){
+    corrWrap.appendChild(el(`<div class="empty">Noch keine Korrelationsdaten.</div>`));
+  }
+
+  const blockedWrap = document.getElementById("blockedLog");
+  const blocked = (s.audit_log||[]).filter(a=>a.kind==="blocked");
+  blockedWrap.innerHTML = blocked.length ? "" : `<div class="empty">Keine geblockten Trades bisher.</div>`;
+  blocked.forEach(a=>{
+    blockedWrap.appendChild(el(`
+      <div class="log-row">
+        <span class="log-time">${a.time}</span>
+        <span class="log-dot" style="background:var(--red)"></span>
+        <span class="log-msg">${a.message}</span>
+      </div>`));
+  });
+
+  // audit log tab
+  const auditWrap = document.getElementById("auditLog");
+  const audit = s.audit_log || [];
+  auditWrap.innerHTML = audit.length ? "" : `<div class="empty">Noch keine Events.</div>`;
+  const dotColor = {entry:"var(--green)", blocked:"var(--red)", stop_hit:"var(--amber)", info:"var(--text-faint)"};
+  audit.forEach(a=>{
+    auditWrap.appendChild(el(`
+      <div class="log-row">
+        <span class="log-time">${a.time}</span>
+        <span class="log-dot" style="background:${dotColor[a.kind]||'var(--text-faint)'}"></span>
+        <span class="log-msg">${a.message}</span>
+      </div>`));
+  });
+
+  renderDigest(s);
+}
+
+function renderDigest(s){
+  const hour = new Date().getHours();
+  const isEvening = hour >= 16;
+  document.getElementById("digestGreeting").textContent = isEvening ? "Good evening." : "Good morning.";
+  document.getElementById("digestSub").textContent = isEvening
+    ? "Markets closing soon. Here's how the portfolio did today."
+    : "Markets open. Here's the current state of the watchlist.";
+
+  const positions = s.positions || {};
+  const opp = s.opportunity_log || [];
+  const byNetSymbol = {};
+  Object.keys(positions).forEach(k=>{ byNetSymbol[k] = (byNetSymbol[k]||0) + (positions[k].pnl||0); });
+  opp.forEach(o=>{ byNetSymbol[o.symbol] = (byNetSymbol[o.symbol]||0) + (o.pnl||0); });
+
+  const total = Object.values(byNetSymbol).reduce((a,b)=>a+b,0);
+  const totalPct = s.equity_start_of_day ? (total / s.equity_start_of_day * 100) : 0;
+  const winners = Object.entries(byNetSymbol).filter(([,v])=>v>0).length;
+  const n = Object.keys(byNetSymbol).length;
+
+  document.getElementById("digestLine").textContent = n
+    ? `Net P&L heute: ${fmtMoney(total)} (${totalPct>=0?'+':''}${totalPct.toFixed(2)}%) ueber ${n} Symbole, ${winners} davon im Plus. Risk usage bei ${fmtPct(s.risk_usage_pct)} vom ${fmtPct((s.daily_loss_limit_pct??0.05)*100,0)} Tageslimit.`
+    : "Noch keine Trades heute.";
+
+  const listWrap = document.getElementById("digestList");
+  listWrap.innerHTML = "";
+  Object.entries(byNetSymbol).sort((a,b)=>b[1]-a[1]).forEach(([sym,val])=>{
+    listWrap.appendChild(el(`
+      <div class="row">
+        <span class="sym">${sym}</span>
+        <span class="pnl ${val>0?'pos':val<0?'neg':''}">${fmtMoney(val)}</span>
+      </div>`));
+  });
+}
+
+// tabs
+document.querySelectorAll("nav.tabs button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// color classes for stat values need .pos/.neg defined inline above via style already handled
+async function tick(){
+  const data = await fetchState();
+  render(data);
+}
+tick();
+setInterval(tick, POLL_MS);
+</script>
+</body>
+</html>

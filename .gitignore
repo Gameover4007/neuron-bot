@@ -1,0 +1,30 @@
+# ── Secrets — NEVER commit ───────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Runtime state (machine-specific, regenerated on start) ───────────
+risk_settings.json
+bot.log
+*.log
+
+# ── Python ───────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.Python
+build/
+dist/
+*.egg-info/
+
+# ── Generated artifacts ──────────────────────────────────────────────
+backtest_results.png
+
+# ── OS / editor ──────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
